@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "functions",
+    "title": "Graphing mathematical functions",
+    "description": "Change coefficients and watch a sampled quadratic move."
+  },
+  "state": {
+    "a": 1,
+    "b": 0
+  },
+  "validation": {
+    "a": {
+      "min": -4,
+      "max": 4
+    },
+    "b": {
+      "kind": "integer",
+      "min": -10,
+      "max": 10
+    }
+  },
+  "computed": [
+    {
+      "key": "samples",
+      "value": {
+        "map": {
+          "items": {
+            "literal": [
+              -5,
+              -4,
+              -3,
+              -2,
+              -1,
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "as": "x",
+          "body": {
+            "object": {
+              "label": {
+                "op": "concat",
+                "args": [
+                  {
+                    "get": [
+                      "x"
+                    ]
+                  }
+                ]
+              },
+              "value": {
+                "op": "add",
+                "args": [
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "get": [
+                          "state",
+                          "a"
+                        ]
+                      },
+                      {
+                        "op": "pow",
+                        "args": [
+                          {
+                            "get": [
+                              "x"
+                            ]
+                          },
+                          {
+                            "literal": 2
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "get": [
+                      "state",
+                      "b"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "formula",
+        "props": {
+          "tex": "y=ax^2+b"
+        }
+      },
+      {
+        "type": "grid",
+        "children": [
+          {
+            "type": "slider",
+            "props": {
+              "label": "Coefficient a",
+              "min": -4,
+              "max": 4,
+              "step": 0.25
+            },
+            "bind": "a"
+          },
+          {
+            "type": "numberInput",
+            "props": {
+              "label": "Vertical shift b",
+              "min": -10,
+              "max": 10
+            },
+            "bind": "b"
+          }
+        ]
+      },
+      {
+        "type": "lineChart",
+        "props": {
+          "title": "Quadratic samples",
+          "data": {
+            "$expr": {
+              "get": [
+                "computed",
+                "samples"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "metric",
+        "props": {
+          "label": "Value at x = 0",
+          "value": {
+            "$expr": {
+              "get": [
+                "state",
+                "b"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "button",
+        "props": {
+          "label": "Reset inputs",
+          "variant": "outline"
+        },
+        "on": {
+          "click": [
+            {
+              "type": "reset"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

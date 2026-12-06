@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "cpu_scheduling",
+    "title": "CPU scheduling algorithms",
+    "description": "Compare first-come, first-served and shortest-job-first for two jobs arriving together. Job A wins ties."
+  },
+  "state": {
+    "policy": "fcfs",
+    "jobA": 12,
+    "jobB": 4
+  },
+  "validation": {
+    "policy": {
+      "options": [
+        "fcfs",
+        "sjf"
+      ]
+    },
+    "jobA": {
+      "kind": "integer",
+      "min": 1,
+      "max": 20
+    },
+    "jobB": {
+      "kind": "integer",
+      "min": 1,
+      "max": 20
+    }
+  },
+  "computed": [
+    {
+      "key": "bFirst",
+      "value": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "get": [
+                  "state",
+                  "policy"
+                ]
+              },
+              {
+                "literal": "sjf"
+              }
+            ]
+          },
+          {
+            "op": "lt",
+            "args": [
+              {
+                "get": [
+                  "state",
+                  "jobB"
+                ]
+              },
+              {
+                "get": [
+                  "state",
+                  "jobA"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "firstBurst",
+      "value": {
+        "op": "if",
+        "args": [
+          {
+            "get": [
+              "computed",
+              "bFirst"
+            ]
+          },
+          {
+            "get": [
+              "state",
+              "jobB"
+            ]
+          },
+          {
+            "get": [
+              "state",
+              "jobA"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "dropdown",
+        "props": {
+          "label": "Scheduling policy",
+          "options": [
+            {
+              "value": "fcfs",
+              "label": "First-come, first-served"
+            },
+            {
+              "value": "sjf",
+              "label": "Shortest job first"
+            }
+          ]
+        },
+        "bind": "policy"
+      },
+      {
+        "type": "grid",
+        "children": [
+          {
+            "type": "slider",
+            "props": {
+              "label": "Job A burst",
+              "min": 1,
+              "max": 20
+            },
+            "bind": "jobA"
+          },
+          {
+            "type": "slider",
+            "props": {
+              "label": "Job B burst",
+              "min": 1,
+              "max": 20
+            },
+            "bind": "jobB"
+          }
+        ]
+      },
+      {
+        "type": "metric",
+        "props": {
+          "label": "Mean wait",
+          "value": {
+            "$expr": {
+              "op": "div",
+              "args": [
+                {
+                  "get": [
+                    "computed",
+                    "firstBurst"
+                  ]
+                },
+                {
+                  "literal": 2
+                }
+              ]
+            }
+          },
+          "unit": "ms"
+        }
+      },
+      {
+        "type": "timeline",
+        "props": {
+          "title": "Execution order",
+          "entries": {
+            "$expr": {
+              "array": [
+                {
+                  "object": {
+                    "time": {
+                      "literal": "0 ms"
+                    },
+                    "title": {
+                      "op": "if",
+                      "args": [
+                        {
+                          "get": [
+                            "computed",
+                            "bFirst"
+                          ]
+                        },
+                        {
+                          "literal": "Job B starts"
+                        },
+                        {
+                          "literal": "Job A starts"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "object": {
+                    "time": {
+                      "op": "concat",
+                      "args": [
+                        {
+                          "get": [
+                            "computed",
+                            "firstBurst"
+                          ]
+                        },
+                        {
+                          "literal": " ms"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "op": "if",
+                      "args": [
+                        {
+                          "get": [
+                            "computed",
+                            "bFirst"
+                          ]
+                        },
+                        {
+                          "literal": "Job A starts"
+                        },
+                        {
+                          "literal": "Job B starts"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "object": {
+                    "time": {
+                      "op": "concat",
+                      "args": [
+                        {
+                          "op": "add",
+                          "args": [
+                            {
+                              "get": [
+                                "state",
+                                "jobA"
+                              ]
+                            },
+                            {
+                              "get": [
+                                "state",
+                                "jobB"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "literal": " ms"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "literal": "Both jobs complete"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "barChart",
+        "props": {
+          "title": "Waiting time by job",
+          "unit": " ms",
+          "data": {
+            "$expr": {
+              "array": [
+                {
+                  "object": {
+                    "label": {
+                      "literal": "A"
+                    },
+                    "value": {
+                      "op": "if",
+                      "args": [
+                        {
+                          "get": [
+                            "computed",
+                            "bFirst"
+                          ]
+                        },
+                        {
+                          "get": [
+                            "state",
+                            "jobB"
+                          ]
+                        },
+                        {
+                          "literal": 0
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "object": {
+                    "label": {
+                      "literal": "B"
+                    },
+                    "value": {
+                      "op": "if",
+                      "args": [
+                        {
+                          "get": [
+                            "computed",
+                            "bFirst"
+                          ]
+                        },
+                        {
+                          "literal": 0
+                        },
+                        {
+                          "get": [
+                            "state",
+                            "jobA"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "button",
+        "props": {
+          "label": "Reset inputs",
+          "variant": "outline"
+        },
+        "on": {
+          "click": [
+            {
+              "type": "reset"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

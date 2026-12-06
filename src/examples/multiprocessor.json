@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "multiprocessor",
+    "title": "Multiprocessor scheduling",
+    "description": "Compare what changes when two CPUs share one run queue or use their own queues."
+  },
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "tabs",
+        "props": {
+          "labels": [
+            "Single queue",
+            "Multiple queues"
+          ]
+        },
+        "children": [
+          {
+            "type": "column",
+            "children": [
+              {
+                "type": "flowchart",
+                "props": {
+                  "title": "Shared run queue",
+                  "description": "One shared queue feeds CPU 0 and CPU 1.",
+                  "width": 560,
+                  "height": 152,
+                  "shapes": [
+                    {
+                      "x": 176,
+                      "y": 12,
+                      "width": 208,
+                      "height": 40,
+                      "kind": "rect",
+                      "label": "Ready queue · A / B / C",
+                      "tone": "info"
+                    },
+                    {
+                      "x": 66,
+                      "y": 100,
+                      "width": 130,
+                      "height": 38,
+                      "kind": "rect",
+                      "label": "CPU 0",
+                      "tone": "success"
+                    },
+                    {
+                      "x": 364,
+                      "y": 100,
+                      "width": 130,
+                      "height": 38,
+                      "kind": "rect",
+                      "label": "CPU 1",
+                      "tone": "success"
+                    }
+                  ],
+                  "arrows": [
+                    {
+                      "x1": 230,
+                      "y1": 52,
+                      "x2": 131,
+                      "y2": 100
+                    },
+                    {
+                      "x1": 330,
+                      "y1": 52,
+                      "x2": 429,
+                      "y2": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "text",
+                "props": {
+                  "text": "Any idle CPU can take work from the shared queue. Access to the queue must be synchronized."
+                }
+              }
+            ]
+          },
+          {
+            "type": "column",
+            "children": [
+              {
+                "type": "flowchart",
+                "props": {
+                  "title": "Per-CPU run queues",
+                  "description": "Queue 0 feeds CPU 0. Queue 1 feeds CPU 1.",
+                  "width": 560,
+                  "height": 152,
+                  "shapes": [
+                    {
+                      "x": 36,
+                      "y": 12,
+                      "width": 190,
+                      "height": 40,
+                      "kind": "rect",
+                      "label": "Queue 0 · A / B",
+                      "tone": "info"
+                    },
+                    {
+                      "x": 334,
+                      "y": 12,
+                      "width": 190,
+                      "height": 40,
+                      "kind": "rect",
+                      "label": "Queue 1 · C",
+                      "tone": "info"
+                    },
+                    {
+                      "x": 66,
+                      "y": 100,
+                      "width": 130,
+                      "height": 38,
+                      "kind": "rect",
+                      "label": "CPU 0",
+                      "tone": "success"
+                    },
+                    {
+                      "x": 364,
+                      "y": 100,
+                      "width": 130,
+                      "height": 38,
+                      "kind": "rect",
+                      "label": "CPU 1",
+                      "tone": "success"
+                    }
+                  ],
+                  "arrows": [
+                    {
+                      "x1": 131,
+                      "y1": 52,
+                      "x2": 131,
+                      "y2": 100
+                    },
+                    {
+                      "x1": 429,
+                      "y1": 52,
+                      "x2": 429,
+                      "y2": 100
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "text",
+                "props": {
+                  "text": "Local queues reduce contention and can preserve cache affinity. An idle CPU may need to steal work from a busy CPU."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "trueFalse",
+        "props": {
+          "prompt": "A per-CPU queue design can leave one CPU idle while another CPU has queued jobs.",
+          "answer": true
+        },
+        "id": "queue_check"
+      }
+    ]
+  }
+}

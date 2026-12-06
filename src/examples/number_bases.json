@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "number_bases",
+    "title": "Binary, decimal & hexadecimal",
+    "description": "Enter a signed integer in any supported base and see its equivalent representations."
+  },
+  "state": {
+    "digits": "42",
+    "radix": "10"
+  },
+  "validation": {
+    "digits": {
+      "maxLength": 40
+    },
+    "radix": {
+      "options": [
+        "2",
+        "10",
+        "16"
+      ]
+    }
+  },
+  "computed": [
+    {
+      "key": "number",
+      "value": {
+        "op": "parseRadix",
+        "args": [
+          {
+            "get": [
+              "state",
+              "digits"
+            ]
+          },
+          {
+            "op": "parseRadix",
+            "args": [
+              {
+                "get": [
+                  "state",
+                  "radix"
+                ]
+              },
+              {
+                "literal": 10
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "grid",
+        "children": [
+          {
+            "type": "textInput",
+            "props": {
+              "label": "Integer",
+              "maxLength": 40
+            },
+            "bind": "digits"
+          },
+          {
+            "type": "dropdown",
+            "props": {
+              "label": "Input base",
+              "options": [
+                {
+                  "value": "2",
+                  "label": "Binary"
+                },
+                {
+                  "value": "10",
+                  "label": "Decimal"
+                },
+                {
+                  "value": "16",
+                  "label": "Hexadecimal"
+                }
+              ]
+            },
+            "bind": "radix"
+          }
+        ]
+      },
+      {
+        "type": "grid",
+        "props": {
+          "columns": 3
+        },
+        "children": [
+          {
+            "type": "metric",
+            "props": {
+              "label": "Binary",
+              "value": {
+                "$expr": {
+                  "op": "radix",
+                  "args": [
+                    {
+                      "get": [
+                        "computed",
+                        "number"
+                      ]
+                    },
+                    {
+                      "literal": 2
+                    }
+                  ]
+                }
+              },
+              "tone": "info"
+            }
+          },
+          {
+            "type": "metric",
+            "props": {
+              "label": "Decimal",
+              "value": {
+                "$expr": {
+                  "get": [
+                    "computed",
+                    "number"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "type": "metric",
+            "props": {
+              "label": "Hexadecimal",
+              "value": {
+                "$expr": {
+                  "op": "radix",
+                  "args": [
+                    {
+                      "get": [
+                        "computed",
+                        "number"
+                      ]
+                    },
+                    {
+                      "literal": 16
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "when": {
+          "op": "ne",
+          "args": [
+            {
+              "get": [
+                "computed",
+                "number"
+              ]
+            },
+            {
+              "literal": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "callout",
+        "props": {
+          "tone": "warning",
+          "text": "Enter a safe integer using digits from the selected base, without a base prefix."
+        },
+        "when": {
+          "op": "not",
+          "args": [
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "get": [
+                    "computed",
+                    "number"
+                  ]
+                },
+                {
+                  "literal": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "markdown",
+        "props": {
+          "text": "Each position contributes its digit times a power of the base. For example, **1011₂** equals `8 + 0 + 2 + 1`."
+        }
+      },
+      {
+        "type": "button",
+        "props": {
+          "label": "Reset inputs",
+          "variant": "outline"
+        },
+        "on": {
+          "click": [
+            {
+              "type": "reset"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

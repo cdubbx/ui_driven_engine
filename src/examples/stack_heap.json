@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "stack_heap",
+    "title": "Stack & heap allocation",
+    "description": "Follow a function call, an allocation, a return and a free."
+  },
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "steps",
+        "props": {
+          "labels": [
+            "Call",
+            "Allocate",
+            "Return",
+            "Free"
+          ]
+        },
+        "children": [
+          {
+            "type": "column",
+            "children": [
+              {
+                "type": "text",
+                "props": {
+                  "text": "Calling a function pushes a stack frame containing local variables and return information."
+                }
+              },
+              {
+                "type": "memory",
+                "props": {
+                  "title": "Process address space",
+                  "max": 1024,
+                  "segments": [
+                    {
+                      "label": "Stack frame",
+                      "start": 896,
+                      "end": 1024,
+                      "tone": "info"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "column",
+            "children": [
+              {
+                "type": "text",
+                "props": {
+                  "text": "An explicit allocation reserves a heap object. A pointer to the object may live in the stack frame."
+                }
+              },
+              {
+                "type": "memory",
+                "props": {
+                  "title": "Process address space",
+                  "max": 1024,
+                  "segments": [
+                    {
+                      "label": "Heap object",
+                      "start": 192,
+                      "end": 384,
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Stack frame",
+                      "start": 896,
+                      "end": 1024,
+                      "tone": "info"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "column",
+            "children": [
+              {
+                "type": "text",
+                "props": {
+                  "text": "Returning removes the frame. The heap object remains available if a live reference was retained."
+                }
+              },
+              {
+                "type": "memory",
+                "props": {
+                  "title": "Process address space",
+                  "max": 1024,
+                  "segments": [
+                    {
+                      "label": "Heap object",
+                      "start": 192,
+                      "end": 384,
+                      "tone": "success"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "column",
+            "children": [
+              {
+                "type": "text",
+                "props": {
+                  "text": "Freeing the heap object returns its storage to the allocator."
+                }
+              },
+              {
+                "type": "memory",
+                "props": {
+                  "title": "Process address space",
+                  "max": 1024,
+                  "segments": []
+                }
+              }
+            ]
+          }
+        ],
+        "id": "allocation_steps"
+      },
+      {
+        "type": "code",
+        "props": {
+          "language": "C",
+          "text": "int *p = malloc(sizeof *p);\nif (p != NULL) {\n    *p = 42;\n    free(p);\n}"
+        }
+      }
+    ]
+  }
+}

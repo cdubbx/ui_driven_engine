@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "address_translation",
+    "title": "Base & bounds address translation",
+    "description": "Explore how a CPU translates a virtual address into a physical address and enforces memory protection."
+  },
+  "state": {
+    "base": 1024,
+    "bounds": 512,
+    "address": 128
+  },
+  "validation": {
+    "base": {
+      "kind": "integer",
+      "min": 0,
+      "max": 3072
+    },
+    "bounds": {
+      "kind": "integer",
+      "min": 0,
+      "max": 1024
+    },
+    "address": {
+      "kind": "integer",
+      "min": 0,
+      "max": 1024
+    }
+  },
+  "computed": [
+    {
+      "key": "inBounds",
+      "value": {
+        "op": "and",
+        "args": [
+          {
+            "op": "gte",
+            "args": [
+              {
+                "get": [
+                  "state",
+                  "address"
+                ]
+              },
+              {
+                "literal": 0
+              }
+            ]
+          },
+          {
+            "op": "lt",
+            "args": [
+              {
+                "get": [
+                  "state",
+                  "address"
+                ]
+              },
+              {
+                "get": [
+                  "state",
+                  "bounds"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "physical",
+      "value": {
+        "op": "if",
+        "args": [
+          {
+            "get": [
+              "computed",
+              "inBounds"
+            ]
+          },
+          {
+            "op": "add",
+            "args": [
+              {
+                "get": [
+                  "state",
+                  "base"
+                ]
+              },
+              {
+                "get": [
+                  "state",
+                  "address"
+                ]
+              }
+            ]
+          },
+          {
+            "literal": null
+          }
+        ]
+      }
+    },
+    {
+      "key": "limit",
+      "value": {
+        "op": "add",
+        "args": [
+          {
+            "get": [
+              "state",
+              "base"
+            ]
+          },
+          {
+            "get": [
+              "state",
+              "bounds"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "card",
+        "props": {
+          "title": "Address registers"
+        },
+        "children": [
+          {
+            "type": "slider",
+            "props": {
+              "label": "Base register",
+              "min": 0,
+              "max": 3072,
+              "step": 64
+            },
+            "bind": "base"
+          },
+          {
+            "type": "slider",
+            "props": {
+              "label": "Bounds register",
+              "min": 0,
+              "max": 1024,
+              "step": 16
+            },
+            "bind": "bounds"
+          },
+          {
+            "type": "slider",
+            "props": {
+              "label": "Virtual address",
+              "min": 0,
+              "max": 1024,
+              "step": 1
+            },
+            "bind": "address"
+          }
+        ]
+      },
+      {
+        "type": "grid",
+        "children": [
+          {
+            "type": "metric",
+            "props": {
+              "label": "Physical address",
+              "value": {
+                "$expr": {
+                  "op": "if",
+                  "args": [
+                    {
+                      "get": [
+                        "computed",
+                        "inBounds"
+                      ]
+                    },
+                    {
+                      "get": [
+                        "computed",
+                        "physical"
+                      ]
+                    },
+                    {
+                      "literal": "—"
+                    }
+                  ]
+                }
+              },
+              "tone": {
+                "$expr": {
+                  "op": "if",
+                  "args": [
+                    {
+                      "get": [
+                        "computed",
+                        "inBounds"
+                      ]
+                    },
+                    {
+                      "literal": "info"
+                    },
+                    {
+                      "literal": "danger"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "type": "metric",
+            "props": {
+              "label": "Access status",
+              "value": {
+                "$expr": {
+                  "op": "if",
+                  "args": [
+                    {
+                      "get": [
+                        "computed",
+                        "inBounds"
+                      ]
+                    },
+                    {
+                      "literal": "Within bounds"
+                    },
+                    {
+                      "literal": "Out of bounds"
+                    }
+                  ]
+                }
+              },
+              "tone": {
+                "$expr": {
+                  "op": "if",
+                  "args": [
+                    {
+                      "get": [
+                        "computed",
+                        "inBounds"
+                      ]
+                    },
+                    {
+                      "literal": "success"
+                    },
+                    {
+                      "literal": "danger"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "memory",
+        "props": {
+          "title": "Physical memory",
+          "max": 4096,
+          "pointer": {
+            "$expr": {
+              "op": "if",
+              "args": [
+                {
+                  "get": [
+                    "computed",
+                    "inBounds"
+                  ]
+                },
+                {
+                  "get": [
+                    "computed",
+                    "physical"
+                  ]
+                },
+                {
+                  "literal": -1
+                }
+              ]
+            }
+          },
+          "segments": {
+            "$expr": {
+              "op": "if",
+              "args": [
+                {
+                  "op": "gt",
+                  "args": [
+                    {
+                      "get": [
+                        "state",
+                        "bounds"
+                      ]
+                    },
+                    {
+                      "literal": 0
+                    }
+                  ]
+                },
+                {
+                  "array": [
+                    {
+                      "object": {
+                        "label": {
+                          "literal": "Process region"
+                        },
+                        "start": {
+                          "get": [
+                            "state",
+                            "base"
+                          ]
+                        },
+                        "end": {
+                          "get": [
+                            "computed",
+                            "limit"
+                          ]
+                        },
+                        "tone": {
+                          "literal": "info"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "array": []
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "callout",
+        "props": {
+          "title": "Protection exception",
+          "text": "The virtual address must be smaller than the bounds register.",
+          "tone": "danger"
+        },
+        "when": {
+          "op": "not",
+          "args": [
+            {
+              "get": [
+                "computed",
+                "inBounds"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "accordion",
+        "props": {
+          "labels": [
+            "Translation rule"
+          ]
+        },
+        "children": [
+          {
+            "type": "formula",
+            "props": {
+              "tex": "\\mathrm{physical}=\\mathrm{base}+\\mathrm{virtual} \\quad (0\\leq\\mathrm{virtual}<\\mathrm{bounds})"
+            }
+          }
+        ]
+      },
+      {
+        "type": "button",
+        "props": {
+          "label": "Reset inputs",
+          "variant": "outline"
+        },
+        "on": {
+          "click": [
+            {
+              "type": "reset"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

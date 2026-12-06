@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lesson_lab
+      POSTGRES_PASSWORD: lesson_lab_local
+      POSTGRES_DB: lesson_lab
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - learning_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lesson_lab -d lesson_lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  learning_db:

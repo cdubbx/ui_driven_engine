@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "active_recall",
+    "title": "Active recall practice",
+    "description": "Retrieve core operating systems concepts, then check your understanding."
+  },
+  "state": {
+    "cards": [
+      {
+        "prompt": "What does the bound represent?",
+        "answer": "The size of the legal virtual address range."
+      },
+      {
+        "prompt": "Why use work stealing?",
+        "answer": "An idle CPU can take runnable work from another CPU’s queue."
+      },
+      {
+        "prompt": "When does a typical stack frame disappear?",
+        "answer": "When its function returns."
+      }
+    ]
+  },
+  "definitions": {
+    "recallCard": {
+      "type": "flashcard",
+      "props": {
+        "prompt": {
+          "$expr": {
+            "get": [
+              "local",
+              "card",
+              "prompt"
+            ]
+          }
+        },
+        "answer": {
+          "$expr": {
+            "get": [
+              "local",
+              "card",
+              "answer"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "root": {
+    "type": "container",
+    "children": [
+      {
+        "type": "heading",
+        "props": {
+          "text": "Flashcards"
+        }
+      },
+      {
+        "type": "use",
+        "props": {
+          "name": "recallCard"
+        },
+        "repeat": {
+          "items": {
+            "get": [
+              "state",
+              "cards"
+            ]
+          },
+          "as": "card"
+        }
+      },
+      {
+        "type": "heading",
+        "props": {
+          "text": "Knowledge check"
+        }
+      },
+      {
+        "type": "quiz",
+        "props": {
+          "questions": [
+            {
+              "kind": "multipleChoice",
+              "question": {
+                "prompt": "What is the physical address if base = 400, bounds = 50 and virtual address = 25?",
+                "options": [
+                  "25",
+                  "425",
+                  "450"
+                ],
+                "answer": 1,
+                "explanation": "25 is inside the range, so add it to 400."
+              }
+            },
+            {
+              "kind": "trueFalse",
+              "question": {
+                "prompt": "A virtual address equal to the bound is valid.",
+                "answer": false,
+                "explanation": "The upper bound is exclusive."
+              }
+            },
+            {
+              "kind": "textQuestion",
+              "question": {
+                "prompt": "Which memory region holds typical function call frames?",
+                "answers": [
+                  "stack",
+                  "the stack"
+                ]
+              }
+            }
+          ]
+        },
+        "id": "knowledge_check"
+      }
+    ]
+  }
+}
