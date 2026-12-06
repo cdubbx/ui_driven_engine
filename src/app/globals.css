@@ -247,3 +247,10 @@ th, td { padding: 5px 8px; border-bottom: 1px solid var(--divider); }
 .tracker-tile:hover, .tracker-tile:focus-visible { outline: 2px solid var(--tracker-green); outline-offset: 2px; }
 .tracker-tile[aria-disabled="true"] { cursor: default; }
 .tracker-item-description { color: var(--tracker-muted); font-size: .85em; }
+
+.progress-tracker[data-standalone] { gap: 1.15rem; overflow-wrap: anywhere; }
+.tracker-progress-footer { display: grid; gap: .65rem; border-top: 1px solid var(--tracker-border); padding-top: 1rem; }
+.tracker-progress-footer h3 { font-size: .95rem; }
+.tracker-footer-totals { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; }
+.tracker-footer-totals .tracker-percent { font-size: 1.35rem; }
+.tracker-save-status { font-size: .82rem; }

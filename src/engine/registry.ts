@@ -11,7 +11,7 @@ export interface ComponentContext<P> {
   emit: (event: string) => void;
   saved: Json;
   save: (value: Json) => void;
-  tracker?: { completions: TrackerCompletion[]; setCompleted: (itemId: string, completed: boolean) => Promise<void> };
+  tracker?: { standalone: boolean; completions: TrackerCompletion[]; setCompleted: (itemId: string, completed: boolean) => Promise<void> };
 }
 
 export interface ComponentContract<S extends z.ZodObject = z.ZodObject> {

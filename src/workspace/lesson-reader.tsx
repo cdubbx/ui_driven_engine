@@ -127,12 +127,13 @@ function PersistedSession({ lesson, document, original, trackerProgress, flushRe
     },
   };
 
-  return <div className="reader-body">
+  const standalone = document.root.type === "progressTracker";
+  return <div className={standalone ? "tracker-reader" : "reader-body"}>
     <div inert={resetting}>
       <DocumentRenderer document={document} registry={registry} session={session} progress={widgets}
         trackers={{ completions, setCompleted: setTrackerCompleted }} />
     </div>
-    <section className="reader-progress stack" aria-labelledby="progress-title">
+    {!standalone && <section className="reader-progress stack" aria-labelledby="progress-title">
       <h2 id="progress-title">Learning progress</h2>
       <label className="option"><input type="checkbox" disabled={resetting} checked={progress.completionStatus === "completed"}
         onChange={(event) => change({ ...live.current, completionStatus: event.currentTarget.checked ? "completed" : "in_progress" })} />
@@ -159,7 +160,7 @@ function PersistedSession({ lesson, document, original, trackerProgress, flushRe
       </div>
       {problem && <p className="form-error" role="alert">{problem}</p>}
       <p role="status">{saveStatus}</p>
-    </section>
+    </section>}
   </div>;
 }
 

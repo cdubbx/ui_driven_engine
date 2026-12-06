@@ -18,7 +18,7 @@
 .sidebar-caption .ui-button { min-height: 29px; padding: 4px 6px; }
 .library-recent { border-top: 1px solid var(--divider); margin-top: 20px; padding-top: 15px; }
 .library-recent h2 { margin-bottom: 6px; }
-.library-actions { margin-top: 12px; }
+.library-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .tree-item { display: flex; align-items: center; min-width: 0; border-radius: 7px; }
 .tree-item:hover, .tree-link:hover, .current-folder { background: #f5f1ff; }
 .tree-link { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; text-align: left; width: 100%; padding: 6px 7px; border-radius: 7px; font-size: 13px; }
@@ -85,3 +85,7 @@
   .library-sidebar { max-height: 43vh; overflow: auto; border-right: 0; border-bottom: 1px solid var(--divider); }
   .library-main { padding-top: 17px; }
 }
+
+.tracker-reader { max-width: 880px; min-width: 0; }
+.tracker-page-header { max-width: 880px; margin-bottom: 16px; }
+.tracker-page-header h1 { font-size: clamp(1.5rem, 3.2vw, 2.15rem); }

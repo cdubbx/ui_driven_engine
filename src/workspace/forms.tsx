@@ -36,7 +36,7 @@ export function ManageItem({ task, folders, parentId, close, saved }: {
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const itemTitle = lesson?.title ?? folder?.name ?? "";
-  const heading = kind === "create" ? "New folder" : `${kind[0].toUpperCase()}${kind.slice(1)} ${lesson ? "lesson" : "folder"}`;
+  const heading = kind === "create" ? "New folder" : `${kind[0].toUpperCase()}${kind.slice(1)} ${lesson?.kind ?? "folder"}`;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -76,7 +76,7 @@ export function ManageItem({ task, folders, parentId, close, saved }: {
         </select>
       </label>}
       {kind === "delete" && <>
-        <p>{lesson ? "The lesson, its revisions and progress will be permanently deleted." : "Only empty folders can be deleted."}</p>
+        <p>{lesson ? `The ${lesson.kind}, its revisions and progress will be permanently deleted.` : "Only empty folders can be deleted."}</p>
         <label className="control">Type “{itemTitle}” to confirm
           <input type="text" value={confirmation} onChange={(event) => setConfirmation(event.currentTarget.value)} required />
         </label>
@@ -95,10 +95,18 @@ const newSource = JSON.stringify({
   root: { type: "text", props: { text: "Write your lesson here." } },
 }, null, 2);
 
-export function LessonEditor({ lesson, folders, parentId, close, saved }: {
-  lesson?: Lesson; folders: Folder[]; parentId: string | null; close: () => void; saved: (lesson: Lesson) => Promise<void>;
+const newTrackerSource = JSON.stringify({
+  version: 1, metadata: { id: "new_tracker", title: "New tracker" },
+  root: { type: "progressTracker", id: "my-tracker", props: {
+    title: "My tracker", groups: [{ id: "group", title: "Checklist", items: [{ id: "first-item", label: "First item" }] }],
+  } },
+}, null, 2);
+
+export function LessonEditor({ lesson, trackerOnly = false, folders, parentId, close, saved }: {
+  lesson?: Lesson; trackerOnly?: boolean; folders: Folder[]; parentId: string | null; close: () => void; saved: (lesson: Lesson) => Promise<void>;
 }) {
-  const [source, setSource] = useState(lesson?.source ?? newSource);
+  const blank = trackerOnly ? newTrackerSource : newSource;
+  const [source, setSource] = useState(lesson?.source ?? blank);
   const [title, setTitle] = useState(lesson?.title ?? "");
   const [description, setDescription] = useState(lesson?.description ?? "");
   const [problem, setProblem] = useState("");
@@ -106,6 +114,9 @@ export function LessonEditor({ lesson, folders, parentId, close, saved }: {
   const upload = useRef<HTMLInputElement>(null);
   const importSequence = useRef(0);
   const parsed = useMemo(() => parseDocument(source, registry), [source]);
+  const isTracker = parsed.document?.root.type === "progressTracker";
+  const entity = trackerOnly || isTracker ? "tracker" : "lesson";
+  const eligible = !!parsed.document && (!trackerOnly || isTracker);
 
   function template(text: string) {
     setSource(text);
@@ -119,7 +130,7 @@ export function LessonEditor({ lesson, folders, parentId, close, saved }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!parsed.document) return;
+    if (!eligible) return;
     const folderId = new FormData(event.currentTarget).get("folder") || null;
     setProblem("");
     setBusy(true);
@@ -137,7 +148,7 @@ export function LessonEditor({ lesson, folders, parentId, close, saved }: {
     }
   }
 
-  return <Dialog title={lesson ? "Edit lesson" : "New lesson"} close={close} wide>
+  return <Dialog title={`${lesson ? "Edit" : "New"} ${entity}`} close={close} wide>
     <form className="stack" onSubmit={submit}>
       <div className="editor-fields">
         <label className="control">Title
@@ -155,10 +166,11 @@ export function LessonEditor({ lesson, folders, parentId, close, saved }: {
           <select defaultValue="" onChange={(event) => {
             importSequence.current++;
             const selected = event.currentTarget.value;
-            template(selected === "" ? newSource : JSON.stringify(examples[Number(selected)].document, null, 2));
+            template(selected === "" ? blank : JSON.stringify(examples[Number(selected)].document, null, 2));
           }}>
-            <option value="">Blank lesson</option>
-            {examples.map((example, index) => <option key={example.document.metadata.id} value={index}>{example.title}</option>)}
+            <option value="">Blank {trackerOnly ? "tracker" : "lesson"}</option>
+            {examples.map((example, index) => (!trackerOnly || example.document.root.type === "progressTracker") &&
+              <option key={example.document.metadata.id} value={index}>{example.title}</option>)}
           </select>
         </label>}
         <div className="lesson-row">
@@ -194,8 +206,9 @@ export function LessonEditor({ lesson, folders, parentId, close, saved }: {
       </div>
       {parsed.errors && <ul id="draft-errors" className="form-error" role="alert">{parsed.errors.map((message, i) =>
         <li key={i}>{message}</li>)}</ul>}
+      {trackerOnly && parsed.document && !isTracker && <p className="form-error" role="alert">A standalone tracker uses progressTracker as the root component.</p>}
       {problem && <p className="form-error" role="alert">{problem}</p>}
-      <Button type="submit" disabled={busy || !parsed.document}>{busy ? "Saving…" : "Save lesson"}</Button>
+      <Button type="submit" disabled={busy || !eligible}>{busy ? "Saving…" : `Save ${entity}`}</Button>
     </form>
   </Dialog>;
 }

@@ -10,6 +10,7 @@ function ProgressTracker({ props, tracker }: ComponentContext<TrackerProps>) {
   const [local, setLocal] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [problem, setProblem] = useState("");
+  const [saved, setSaved] = useState(false);
   const requests = useRef(new Set<string>());
   const stored = new Map(tracker?.completions.map((item) => [item.itemId, item.completed]));
   const isComplete = (id: string) => Object.hasOwn(pending, id) ? pending[id] :
@@ -28,6 +29,7 @@ function ProgressTracker({ props, tracker }: ComponentContext<TrackerProps>) {
     setPending((prior) => ({ ...prior, [itemId]: next }));
     try {
       await tracker.setCompleted(itemId, next);
+      setSaved(true);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Completion could not be saved.");
     } finally {
@@ -40,20 +42,26 @@ function ProgressTracker({ props, tracker }: ComponentContext<TrackerProps>) {
     }
   }
 
-  return <section className="progress-tracker" data-theme={config.theme} aria-labelledby={heading}
+  const standalone = tracker?.standalone ?? false;
+  const saving = Object.keys(pending).length > 0;
+  const overallCount = config.showTotalCount && <output className="tracker-muted tracker-count" aria-label="Overall completed count">
+    {completed}/{total} {config.itemUnit}
+  </output>;
+  const percent = config.showPercentage && <p className="tracker-percent">{percentage}%</p>;
+  const bar = config.showProgressBar && <progress className="tracker-bar" value={completed} max={total || 1}
+    aria-label={`${title} completion`} aria-valuetext={`${completed} of ${total} completed`} />;
+
+  return <section className="progress-tracker" data-standalone={standalone || undefined} data-theme={config.theme} aria-labelledby={heading}
     aria-describedby={description ? descriptionId : undefined}>
     <header className="tracker-header">
       <div>
         <h2 id={heading}>{title}</h2>
         {description && <p className="tracker-muted" id={descriptionId}>{description}</p>}
       </div>
-      {config.showTotalCount && <output className="tracker-muted tracker-count" aria-label="Overall completed count">
-        {completed}/{total} {config.itemUnit}
-      </output>}
+      {!standalone && overallCount}
     </header>
-    {config.showPercentage && <p className="tracker-percent">{percentage}%</p>}
-    {config.showProgressBar && <progress className="tracker-bar" value={completed} max={total || 1}
-      aria-label={`${title} completion`} aria-valuetext={`${completed} of ${total} completed`} />}
+    {!standalone && percent}
+    {!standalone && bar}
     {!groups.length && <p className="tracker-muted">No groups yet.</p>}
     {groups.map((group, index) => <section key={group.id} className="tracker-group" aria-labelledby={`${heading}-${group.id}`}>
       <div className="tracker-group-header">
@@ -75,7 +83,16 @@ function ProgressTracker({ props, tracker }: ComponentContext<TrackerProps>) {
       </div>
     </section>)}
     {footer && <p className="tracker-muted">{footer}</p>}
-    {Object.keys(pending).length > 0 && <p className="tracker-muted" role="status">Saving tracker progress…</p>}
+    {standalone ? <footer className="tracker-progress-footer" aria-label="Learning progress">
+      <div className="tracker-group-header">
+        <h3>Learning progress</h3>
+        <div className="tracker-footer-totals">{overallCount}{percent}</div>
+      </div>
+      {bar}
+      <p className="tracker-muted tracker-save-status" role="status">
+        {saving ? "Saving progress…" : problem ? "Change could not be saved" : saved ? "Progress saved" : "Changes save automatically"}
+      </p>
+    </footer> : saving && <p className="tracker-muted" role="status">Saving tracker progress…</p>}
     {problem && <p className="runtime-error" role="alert">{problem}</p>}
   </section>;
 }

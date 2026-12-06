@@ -35,6 +35,12 @@ test("creates a reading tracker over MCP and syncs keyboard progress across brow
     expect(await call("validate_lesson", { source })).toMatchObject({ valid: true });
     const lesson = await call("create_lesson", { title: reading.metadata.title, source }) as { id: string; url: string };
     await page.goto(lesson.url);
+    await expect(page.getByRole("button", { name: "Edit tracker" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save progress" })).toHaveCount(0);
+    await expect(page.getByLabel("Mark lesson complete")).toHaveCount(0);
+    const footer = page.getByRole("region", { name: "Textbook reading progress" }).locator("footer");
+    await expect(footer.getByRole("heading", { name: "Learning progress" })).toBeVisible();
+    await expect(footer.getByText("Changes save automatically")).toBeVisible();
     const first = page.getByRole("button", { name: "13", exact: true });
     await first.focus();
     await page.keyboard.press("Space");
@@ -43,7 +49,8 @@ test("creates a reading tracker over MCP and syncs keyboard progress across brow
     await page.getByRole("button", { name: "14", exact: true }).click();
     expect((await saved).status()).toBe(200);
     await expect(page.getByText("2/27 chapters")).toBeVisible();
-    await expect(page.getByText("7%")).toBeVisible();
+    await expect(footer.getByText("7%")).toBeVisible();
+    await expect(footer.getByText("Progress saved")).toBeVisible();
     await expect.poll(() => call("get_lesson_tracker_progress", { id: lesson.id })).toMatchObject({
       trackers: [{ completed: 2, total: 27, groups: expect.arrayContaining([expect.objectContaining({
         id: "memory-management", completed: 2, items: expect.arrayContaining([
@@ -87,4 +94,20 @@ test("creates a reading tracker over MCP and syncs keyboard progress across brow
     await mcp.close();
     await second.close();
   }
+});
+
+test("creates a standalone tracker from the workspace template picker", async ({ page, baseURL }) => {
+  const registered = await page.request.post("/api/workspace/register", {
+    headers: { Origin: new URL(baseURL!).origin },
+    data: { email: `${randomUUID()}@example.test`, password: "a-tracker-test-password", displayName: "Reader" },
+  });
+  expect(registered.status()).toBe(200);
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "New tracker", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "New tracker" });
+  await editor.getByLabel("Start from").selectOption({ label: "OS reading tracker" });
+  await editor.getByRole("button", { name: "Save tracker", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Operating Systems reading tracker" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit tracker" })).toBeVisible();
+  await expect(page.locator(".tracker-progress-footer").getByText("0/27 chapters")).toBeVisible();
 });

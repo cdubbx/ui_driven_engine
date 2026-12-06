@@ -60,7 +60,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
   const [task, setTask] = useState<Management>();
-  const [editor, setEditor] = useState<"new" | "edit">();
+  const [editor, setEditor] = useState<"new" | "tracker" | "edit">();
   const [showSettings, setShowSettings] = useState(false);
   const [showRevisions, setShowRevisions] = useState(false);
   const flushRef = useRef<(() => Promise<void>) | null>(null);
@@ -181,7 +181,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
     if (lesson) {
       setPath(lesson.id);
       await loadLesson(lesson.id, loaded?.folders ?? folders);
-      setNotice("Lesson saved.");
+      setNotice(lesson.kind === "tracker" ? "" : "Lesson saved.");
     } else if (task?.kind === "delete") {
       if (task.lesson) await navigate(null, task.lesson.folderId);
       if (task.folder?.id === folder) await navigate(null, task.folder?.parentId);
@@ -227,12 +227,13 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
       })}
       {pages.get(parentId)?.map((item) => <li key={item.id}>
         <button type="button" className="tree-link tree-lesson" aria-current={opened?.lesson.id === item.id ? "page" : undefined}
-          onClick={() => void navigate(item.id)}><Icon name="file" size={16} /><span>{item.title}</span></button>
+          onClick={() => void navigate(item.id)}><Icon name={item.kind === "tracker" ? "check" : "file"} size={16} /><span>{item.title}</span></button>
       </li>)}
     </ul>;
   }
 
   const active = opened?.lesson;
+  const activeKind = active?.kind ?? "lesson";
   return <div className="app-shell persistent-shell">
     <WorkspaceHeader user={user} settings={() => void showAction(() => setShowSettings(true))} />
     <div className="library-layout">
@@ -240,7 +241,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
         <label className="library-search"><Icon name="search" size={17} />
           <span className="sr-only">Search lessons and folders</span>
           <input value={query} onChange={(event) => setQuery(event.currentTarget.value)} type="search" maxLength={120}
-            placeholder="Search lessons and folders" />
+            placeholder="Search workspace" />
         </label>
         <div className="sidebar-caption"><h2>My folders</h2><Button variant="ghost" aria-label="New folder"
           onClick={() => setTask({ kind: "create" })}><Icon name="plus" size={17} /></Button></div>
@@ -253,7 +254,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
               <Icon name="folder" size={17} /><span>{folderPath(folders, entry.id).map(({ name }) => name).join(" / ")}</span>
             </button>)}
             {searchData?.lessons.map((item) => <button key={item.id} type="button" className="tree-link"
-              onClick={() => { setQuery(""); void navigate(item.id); }}><Icon name="file" size={16} /><span>{item.title}</span></button>)}
+              onClick={() => { setQuery(""); void navigate(item.id); }}><Icon name={item.kind === "tracker" ? "check" : "file"} size={16} /><span>{item.title}</span></button>)}
             {searchData?.lessons.length === 200 && <p>Showing the first 200 results. Refine your search to narrow the list.</p>}
           </div> : <>
             {pending ? <p role="status" className="sidebar-note">Loading folders…</p> : tree(null)}
@@ -262,6 +263,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
         </nav>
         <div className="library-actions">
           <Button variant="outline" onClick={() => void showAction(() => setEditor("new"))}><Icon name="plus" size={15} /> New lesson</Button>
+          <Button variant="outline" onClick={() => void showAction(() => setEditor("tracker"))}><Icon name="plus" size={15} /> New tracker</Button>
         </div>
         {recent.length > 0 && <nav className="library-recent" aria-labelledby="recent-heading">
           <h2 id="recent-heading">Recent lessons</h2>
@@ -280,18 +282,18 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
         {problem && <p className="form-error" role="alert">{problem}</p>}
         {loadingLesson && <p role="status">Opening lesson…</p>}
         {active && opened ? <>
-          <div className="reader-header">
+          <div className={`reader-header${activeKind === "tracker" ? " tracker-page-header" : ""}`}>
             <div><h1>{active.title}</h1>{active.description && <p>{active.description}</p>}</div>
             <div className="reader-actions">
-              <Button variant="outline" onClick={() => void showAction(() => setEditor("edit"))}>Edit lesson</Button>
+              <Button variant="outline" onClick={() => void showAction(() => setEditor("edit"))}>Edit {activeKind}</Button>
               <details className="reader-menu">
-                <summary aria-label="Lesson actions"><Icon name="more" size={19} /></summary>
+                <summary aria-label={activeKind === "tracker" ? "Tracker actions" : "Lesson actions"}><Icon name="more" size={19} /></summary>
                 <div>
                   {(["rename", "move", "delete"] as const).map((kind) => <button type="button" key={kind}
                     onClick={(event) => {
                       event.currentTarget.closest("details")?.removeAttribute("open");
                       void showAction(() => setTask({ kind, lesson: active }));
-                    }}>{kind[0].toUpperCase() + kind.slice(1)} lesson</button>)}
+                    }}>{kind[0].toUpperCase() + kind.slice(1)} {activeKind}</button>)}
                   <button type="button" onClick={(event) => {
                     event.currentTarget.closest("details")?.removeAttribute("open");
                     exportLesson(active.source, active.title);
@@ -322,7 +324,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
               void navigate(null, entry.id);
             }}><Icon name="folder" /> <strong>{entry.name}</strong></button></li>)}
             {pages.get(folder)?.map((item) => <li key={item.id}><button type="button" onClick={() => void navigate(item.id)}>
-              <Icon name="file" /> <span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</span>
+              <Icon name={item.kind === "tracker" ? "check" : "file"} /> <span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</span>
             </button></li>)}
           </ul>
         </div>}
@@ -330,7 +332,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
       </main>
     </div>
     {task && <ManageItem task={task} folders={folders} parentId={folder} close={() => setTask(undefined)} saved={afterSave} />}
-    {editor && <LessonEditor folders={folders} lesson={editor === "edit" ? active : undefined} parentId={folder}
+    {editor && <LessonEditor folders={folders} lesson={editor === "edit" ? active : undefined} trackerOnly={editor === "tracker" || editor === "edit" && activeKind === "tracker"} parentId={folder}
       close={() => setEditor(undefined)} saved={afterSave} />}
     {active && showRevisions && <Revisions lesson={active} close={() => setShowRevisions(false)} restored={afterSave} />}
     {showSettings && <Settings user={user} close={() => setShowSettings(false)} signOut={async () => {

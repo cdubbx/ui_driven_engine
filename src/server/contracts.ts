@@ -34,6 +34,7 @@ export const credentialInput = z.strictObject({
 export type User = { id: string; email: string; displayName: string };
 export type Folder = { id: string; parentId: string | null; name: string; position: number };
 export type LessonSummary = {
+  kind: "lesson" | "tracker";
   id: string; folderId: string | null; title: string; description: string; schemaVersion: number; version: number;
   createdAt: string; updatedAt: string; lastAccessedAt: string | null;
 };

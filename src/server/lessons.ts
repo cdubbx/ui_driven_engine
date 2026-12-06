@@ -9,7 +9,8 @@ import { database, transaction } from "./db/pool";
 import { required, ServiceError } from "./errors";
 import { verifyFolder } from "./folders";
 
-const summary = `id, folder_id AS "folderId", title, description, schema_version AS "schemaVersion",
+const summary = `id, CASE WHEN content #>> '{root,type}' = 'progressTracker' THEN 'tracker' ELSE 'lesson' END AS kind,
+ folder_id AS "folderId", title, description, schema_version AS "schemaVersion",
  version, created_at AS "createdAt", updated_at AS "updatedAt", last_accessed_at AS "lastAccessedAt"`;
 const fields = `${summary}, content`;
 type LessonRow = Omit<Lesson, "source"> & { content: unknown };

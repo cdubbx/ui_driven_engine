@@ -54,6 +54,7 @@ export function DocumentRenderer({ document, registry, session, inspect = false,
       const progressKind = entry.progress;
       const componentId = node.id;
       const tracker = entry.stableInstance && componentId && trackers ? {
+        standalone: node === document.root,
         completions: trackers.completions.filter((item) => item.componentId === componentId),
         setCompleted: (itemId: string, completed: boolean) => trackers.setCompleted(componentId, itemId, completed),
       } : undefined;
