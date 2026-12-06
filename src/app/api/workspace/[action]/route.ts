@@ -10,7 +10,7 @@ import {
 import { createFolder, deleteFolder, getFolder, listFolders, moveFolder, renameFolder } from "../../../../server/folders";
 import { appOrigin, boundedJson, publicError, verifyOrigin } from "../../../../server/http";
 import {
-  createLesson, deleteLesson, listLessons, listRevisions, moveLesson, openLesson, resetProgress, restoreRevision, saveProgress, setTrackerItem, updateLesson,
+  createLesson, deleteLesson, listLessons, listRevisions, moveLesson, openLesson, resetProgress, restoreRevision, saveProgress, setTrackerItem, submitQuiz, updateLesson,
 } from "../../../../server/lessons";
 import { ServiceError } from "../../../../server/errors";
 
@@ -96,6 +96,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "save-progress": {
         const { id: lessonId, ...input } = progressInput.extend({ id }).parse(body);
         return response(await saveProgress(actor, lessonId, input));
+      }
+      case "submit-quiz": {
+        const input = expected.extend({
+          componentId: trackerId, attemptId: id, answers: z.array(z.number().int().min(0).max(11)).min(1).max(20),
+        }).parse(body);
+        return response(await submitQuiz(actor, input));
       }
       case "set-tracker-item": {
         const input = expected.extend({ componentId: trackerId, itemId: trackerId, completed: z.boolean() }).parse(body);

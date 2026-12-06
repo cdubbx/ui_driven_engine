@@ -43,6 +43,12 @@ export const memory = z.strictObject({
 }).refine(({ min, max, segments }) => max > min && segments.every(({ start, end }) => start >= min && end <= max),
   "Memory range must contain each segment");
 
+const singleChoiceControl = {
+    schema: z.strictObject({ label, options: z.array(z.strictObject({ value: label, label })).min(1).max(40) })
+      .refine(({ options }) => new Set(options.map((item) => item.value)).size === options.length, "Options must have unique values"),
+    value: z.string(), events: ["change"],
+  } satisfies ComponentContract;
+
 export const contracts = {
   progressTracker: { schema: progressTrackerSchema, stableInstance: true },
   text: { schema: z.strictObject({ text }) },
@@ -68,18 +74,19 @@ export const contracts = {
     schema: z.strictObject({ label, maxLength: z.number().int().min(1).max(300).default(100) }),
     value: z.string(), events: ["change"],
   },
-  dropdown: {
-    schema: z.strictObject({ label, options: z.array(z.strictObject({ value: label, label })).min(1).max(40) })
-      .refine(({ options }) => new Set(options.map((item) => item.value)).size === options.length, "Options must have unique values"),
-    value: z.string(), events: ["change"],
-  },
+  dropdown: singleChoiceControl,
+  radioGroup: singleChoiceControl,
   checkbox: { schema: z.strictObject({ label }), value: z.boolean(), events: ["change"] },
   button: { schema: z.strictObject({ label, variant: z.enum(["default", "outline", "ghost"]).default("default") }), events: ["click"] },
   flashcard: { schema: z.strictObject({ prompt: label, answer: text }), progress: "interaction" },
   multipleChoice: { schema: multipleChoice, progress: "assessment" },
   trueFalse: { schema: trueFalse, progress: "assessment" },
   textQuestion: { schema: textQuestion, progress: "assessment" },
-  quiz: { schema: z.strictObject({ questions: z.array(quizItem).min(1).max(20) }), progress: "assessment" },
+  quiz: { schema: z.strictObject({
+    questions: z.array(quizItem).min(1).max(20),
+    grading: z.enum(["immediate", "question", "submit"]).default("immediate"),
+  }).refine(({ grading, questions }) => grading === "immediate" || questions.every((q) => q.kind === "multipleChoice"),
+    "Attempt-based grading requires multiple-choice questions"), progress: "assessment" },
   steps: { schema: labels, children: true, progress: "interaction" },
   progress: { schema: z.strictObject({ label, value: z.number().nonnegative(), max: z.number().positive().default(100) }) },
   lineChart: { schema: chart },

@@ -5,6 +5,7 @@ import { registry } from "../components/registry";
 import { Button } from "../components/ui/button";
 import { parseDocument, type Document } from "../engine/document";
 import type { Json, Scope } from "../engine/expression";
+import type { QuizAttempt } from "../engine/quiz";
 import type { TrackerCompletion } from "../engine/progress-tracker";
 import { DocumentRenderer, type WidgetProgress } from "../engine/renderer";
 import { createSession } from "../engine/session";
@@ -18,8 +19,8 @@ function record(value: Json | undefined): Scope {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
-function PersistedSession({ lesson, document, original, trackerProgress, flushRef, onReset }: {
-  lesson: Lesson; document: Document; original: Progress | null; trackerProgress: TrackerCompletion[]; flushRef: ProgressFlush; onReset: () => void;
+function PersistedSession({ lesson, document, original, trackerProgress, attempts, recordAttempt, flushRef, onReset }: {
+  lesson: Lesson; document: Document; original: Progress | null; trackerProgress: TrackerCompletion[]; attempts: QuizAttempt[]; recordAttempt: (attempt: QuizAttempt) => void; flushRef: ProgressFlush; onReset: () => void;
 }) {
   const [session] = useState(() => createSession(document, record(original?.componentState.bindings)));
   const [completions, setCompletions] = useState(trackerProgress);
@@ -72,6 +73,19 @@ function PersistedSession({ lesson, document, original, trackerProgress, flushRe
       .finally(() => trackerWrites.current.delete(write));
     trackerWrites.current.add(write);
     return write;
+  }
+
+  function submitGradedQuiz(componentId: string, attemptId: string, answers: number[]) {
+    const submission = request("submit-quiz", { id: lesson.id, expectedVersion: lesson.version, componentId, attemptId, answers })
+      .then((attempt) => {
+        recordAttempt(attempt);
+        return attempt;
+      });
+    // Navigation shares the same pending-write barrier as tracker changes.
+    const write = submission.then(() => undefined).finally(() => trackerWrites.current.delete(write));
+    trackerWrites.current.add(write);
+    void write.catch(() => undefined);
+    return submission;
   }
 
   function schedule() {
@@ -131,7 +145,7 @@ function PersistedSession({ lesson, document, original, trackerProgress, flushRe
   return <div className={standalone ? "tracker-reader" : "reader-body"}>
     <div inert={resetting}>
       <DocumentRenderer document={document} registry={registry} session={session} progress={widgets}
-        trackers={{ completions, setCompleted: setTrackerCompleted }} />
+        trackers={{ completions, setCompleted: setTrackerCompleted }} quizzes={{ attempts, submit: submitGradedQuiz }} />
     </div>
     {!standalone && <section className="reader-progress stack" aria-labelledby="progress-title">
       <h2 id="progress-title">Learning progress</h2>
@@ -164,12 +178,14 @@ function PersistedSession({ lesson, document, original, trackerProgress, flushRe
   </div>;
 }
 
-export function LessonReader({ lesson, progress, trackerProgress, flushRef }: {
-  lesson: Lesson; progress: Progress | null; trackerProgress: TrackerCompletion[]; flushRef: ProgressFlush;
+export function LessonReader({ lesson, progress, trackerProgress, quizAttempts, flushRef }: {
+  lesson: Lesson; progress: Progress | null; trackerProgress: TrackerCompletion[]; quizAttempts: QuizAttempt[]; flushRef: ProgressFlush;
 }) {
   const parsed = useMemo(() => parseDocument(lesson.source, registry), [lesson.source]);
   const [reset, setReset] = useState(0);
+  const [attempts, setAttempts] = useState(quizAttempts);
   if (!parsed.document) return <p className="form-error" role="alert">{parsed.errors.join("\n")}</p>;
-  return <PersistedSession key={reset} document={parsed.document} original={reset ? null : progress} trackerProgress={reset ? [] : trackerProgress} lesson={lesson}
+  return <PersistedSession key={reset} document={parsed.document} original={reset ? null : progress} trackerProgress={reset ? [] : trackerProgress} attempts={attempts} lesson={lesson}
+    recordAttempt={(attempt) => setAttempts((prior) => [attempt, ...prior.filter((item) => item.id !== attempt.id || item.componentId !== attempt.componentId)])}
     flushRef={flushRef} onReset={() => setReset((count) => count + 1)} />;
 }

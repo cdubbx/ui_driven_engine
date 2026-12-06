@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { expression, identifier, json, type Expression, type Json } from "./expression";
+import { usesQuizAttempts } from "./quiz";
 import { trackerId } from "./progress-tracker";
 import type { SchemaRegistry } from "./registry";
 
@@ -131,7 +132,9 @@ export function parseDocument(source: string, registry: SchemaRegistry): ParseRe
       report(`Unknown component "${component.type}"`);
       return;
     }
-    if (entry.stableInstance) {
+    const submissionQuiz = component.type === "quiz" && usesQuizAttempts(component.props?.grading);
+    const stableInstance = entry.stableInstance || submissionQuiz;
+    if (stableInstance) {
       if (!component.id) report("This component requires a stable component ID");
       else if (stableIds.has(component.id)) report(`Duplicate stable component ID "${component.id}"`);
       else stableIds.add(component.id);
@@ -148,7 +151,7 @@ export function parseDocument(source: string, registry: SchemaRegistry): ParseRe
       }
       if (isBinding(value)) {
         dynamic = true;
-        if (entry.stableInstance) report(`Property "${key}" must be literal for this component`);
+        if (stableInstance || (component.type === "quiz" && key === "grading")) report(`Property "${key}" must be literal for this component`);
         if (!binding.safeParse(value).success) report(`Invalid expression for "${key}"`);
       } else if (!shape[key].safeParse(value).success) report(`Invalid property "${key}"`);
     }

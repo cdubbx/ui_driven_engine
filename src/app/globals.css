@@ -254,3 +254,15 @@ th, td { padding: 5px 8px; border-bottom: 1px solid var(--divider); }
 .tracker-footer-totals { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; }
 .tracker-footer-totals .tracker-percent { font-size: 1.35rem; }
 .tracker-save-status { font-size: .82rem; }
+
+.quiz-submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; position: sticky; top: 0; z-index: 1; padding: .7rem; border: 1px solid var(--divider); border-radius: .65rem; background: white; }
+.graded-quiz fieldset { min-width: 0; }
+.graded-quiz legend { font-weight: 650; }
+.quiz-feedback, .quiz-history { display: grid; gap: .65rem; padding: 0; list-style: none; }
+.quiz-feedback dt { font-weight: 650; }
+.quiz-feedback dd { margin: 0 0 .45rem; }
+.quiz-correct { color: #11743a; }
+.quiz-incorrect { color: #a33831; }
+.quiz-question-feedback { margin-top: .65rem; }
+.quiz-question-feedback dt { font-weight: 650; }
+.quiz-question-feedback dd { margin: 0 0 .45rem; }

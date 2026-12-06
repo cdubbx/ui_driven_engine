@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { isBinding, type Document, type Node } from "./document";
 import { condition, evaluate, type Json, type Scope } from "./expression";
+import { usesQuizAttempts, type QuizAttempt } from "./quiz";
 import type { TrackerCompletion } from "./progress-tracker";
 import type { Registry } from "./registry";
 import { commit, resolveScope, type Session } from "./session";
@@ -20,8 +21,13 @@ export interface TrackerProgress {
   setCompleted: (componentId: string, itemId: string, completed: boolean) => Promise<void>;
 }
 
-export function DocumentRenderer({ document, registry, session, inspect = false, progress, trackers }: {
-  document: Document; registry: Registry; session: Session; inspect?: boolean; progress?: WidgetProgress; trackers?: TrackerProgress;
+export interface QuizProgress {
+  attempts: QuizAttempt[];
+  submit: (componentId: string, attemptId: string, answers: number[]) => Promise<QuizAttempt>;
+}
+
+export function DocumentRenderer({ document, registry, session, inspect = false, progress, trackers, quizzes }: {
+  document: Document; registry: Registry; session: Session; inspect?: boolean; progress?: WidgetProgress; trackers?: TrackerProgress; quizzes?: QuizProgress;
 }) {
   const state = useStore(session);
   const { computed, errors } = resolveScope(document, state);
@@ -50,7 +56,10 @@ export function DocumentRenderer({ document, registry, session, inspect = false,
         const key = child.id ?? String(index);
         return render(child, scope, key, `${path}/${key}`, repeated || !!node.repeat);
       }) ?? [];
-      const widgetKey = entry.progress && node.id && !repeated && !node.repeat ? `${path}/${node.type}:${node.id}` : undefined;
+      const attemptBased = node.type === "quiz" && usesQuizAttempts(parsed.data.grading);
+      const widgetKey = entry.progress && (node.id || node.type === "quiz") && !repeated && !node.repeat
+        ? attemptBased ? `quiz:${node.id}` : `${path}/${node.type}:${node.id ?? "anonymous"}`
+        : undefined;
       const progressKind = entry.progress;
       const componentId = node.id;
       const tracker = entry.stableInstance && componentId && trackers ? {
@@ -58,7 +67,11 @@ export function DocumentRenderer({ document, registry, session, inspect = false,
         completions: trackers.completions.filter((item) => item.componentId === componentId),
         setCompleted: (itemId: string, completed: boolean) => trackers.setCompleted(componentId, itemId, completed),
       } : undefined;
-      return <Renderer tracker={tracker} key={instanceKey} props={parsed.data} children={children} value={value}
+      const gradedQuiz = attemptBased && componentId && quizzes ? {
+        attempts: quizzes.attempts.filter((attempt) => attempt.componentId === componentId),
+        submit: (id: string, answers: number[]) => quizzes.submit(componentId, id, answers),
+      } : undefined;
+      return <Renderer gradedQuiz={gradedQuiz} tracker={tracker} key={instanceKey} props={parsed.data} children={children} value={value}
         saved={widgetKey && progressKind ? progress?.[progressKind][widgetKey] ?? null : null}
         save={(next) => { if (widgetKey && progressKind) progress?.record(progressKind, widgetKey, next); }}
         emit={(event) => {

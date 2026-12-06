@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import type { z } from "zod";
-import { componentSchemas } from "../components/contracts";
+import { findSubmissionQuiz, gradeChoices, type QuizAttempt, type QuizResult } from "../engine/quiz";
+import { componentSchemas, contracts } from "../components/contracts";
 import { SOURCE_LIMIT, parseDocument } from "../engine/document";
 import { trackerDefinitions, trackerSummary, type TrackerCompletion } from "../engine/progress-tracker";
 import { requireScope, type Actor } from "./auth";
@@ -92,7 +93,10 @@ export async function openLesson(actor: Actor, id: string) {
        assessment_results AS "assessmentResults", notes`, [actor.userId, id],
     );
     const trackerProgress = await readTrackerRows(client, actor.userId, id);
-    return { lesson, progress: progress ?? null, trackerProgress };
+    const { rows: quizRows } = await client.query<QuizRow>(`
+      SELECT ${quizColumns} FROM lesson_quiz_attempts WHERE user_id = $1 AND lesson_id = $2
+      ORDER BY submitted_at DESC, attempt_id DESC`, [actor.userId, id]);
+    return { lesson, progress: progress ?? null, trackerProgress, quizAttempts: quizRows.map(quizAttempt) };
   });
 }
 
@@ -280,5 +284,34 @@ export async function getTrackerProgress(actor: Actor, id: string, componentId?:
         };
       }),
     };
+  });
+}
+
+const quizColumns = 'component_id AS "componentId", attempt_id AS id, result, submitted_at AS "submittedAt"';
+type QuizRow = { componentId: string; id: string; result: QuizResult; submittedAt: Date };
+const quizAttempt = (row: QuizRow): QuizAttempt => ({
+  id: row.id, componentId: row.componentId, submittedAt: row.submittedAt.toISOString(), ...row.result,
+});
+
+export async function submitQuiz(actor: Actor, input: {
+  id: string; expectedVersion: number; componentId: string; attemptId: string; answers: number[];
+}) {
+  requireScope(actor, "write");
+  const { id, expectedVersion, componentId, attemptId, answers } = input;
+  return transaction(async (client) => {
+    const lesson = await lessonForUpdate(client, actor, id, expectedVersion);
+    const key = [actor.userId, id, componentId, attemptId];
+    const { rows: [existing] } = await client.query<QuizRow>(`
+      SELECT ${quizColumns} FROM lesson_quiz_attempts WHERE user_id=$1 AND lesson_id=$2 AND component_id=$3 AND attempt_id=$4`, key);
+    if (existing) return quizAttempt(existing);
+    const { root } = normalizeLesson(JSON.stringify(lesson.content));
+    const node = required(findSubmissionQuiz(root, componentId), "Graded quiz");
+    const { questions } = contracts.quiz.schema.parse(node.props);
+    const result = gradeChoices(questions, answers);
+    if (!result) throw new ServiceError(422, "Select one valid answer for every question.");
+    const { rows: [saved] } = await client.query<QuizRow>(`
+      INSERT INTO lesson_quiz_attempts (user_id,lesson_id,component_id,attempt_id,result)
+      VALUES ($1,$2,$3,$4,$5) RETURNING ${quizColumns}`, [...key, JSON.stringify(result)]);
+    return quizAttempt(saved);
   });
 }

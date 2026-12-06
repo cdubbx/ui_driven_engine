@@ -1,3 +1,4 @@
+import type { QuizAttempt } from "../engine/quiz";
 import type { TrackerCompletion } from "../engine/progress-tracker";
 import type { Credential, Folder, Lesson, LessonSummary, Progress, Revision, User } from "../server/contracts";
 
@@ -12,7 +13,8 @@ type Responses = {
   account: User; register: User; login: User; logout: { ok: boolean };
   library: LibraryData; folder: Folder;
   "create-folder": Folder; "rename-folder": Folder; "move-folder": Folder; "delete-folder": { id: string };
-  "open-lesson": { lesson: Lesson; progress: Progress | null; trackerProgress: TrackerCompletion[] };
+  "open-lesson": { lesson: Lesson; progress: Progress | null; trackerProgress: TrackerCompletion[]; quizAttempts: QuizAttempt[] };
+  "submit-quiz": QuizAttempt;
   "set-tracker-item": TrackerCompletion;
   "create-lesson": Lesson; "update-lesson": Lesson; "move-lesson": Lesson; "delete-lesson": { id: string };
   revisions: Revision[]; restore: Lesson;
@@ -28,7 +30,7 @@ export class RequestError extends Error {
 
 export async function request<K extends keyof Responses>(action: K, input: object = {}, signal?: AbortSignal): Promise<Responses[K]> {
   const response = await fetch(`/api/workspace/${action}`, {
-    method: "POST", keepalive: action === "set-tracker-item", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal,
+    method: "POST", keepalive: action === "set-tracker-item" || action === "submit-quiz", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal,
   });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({})) as { error?: string; details?: string[] };

@@ -13,6 +13,12 @@ const extraExamples: Record<string, Node> = {
   multipleChoice: { type: "multipleChoice", props: { prompt: "Which is binary?", options: ["10₂", "10₁₆"], answer: 0 } },
   textQuestion: { type: "textQuestion", props: { prompt: "Name the upper bound rule.", answers: ["exclusive"] } },
   checkbox: { type: "checkbox", bind: "reviewed", props: { label: "I reviewed this section" } },
+  quiz: { type: "quiz", id: "memory-quiz", props: { grading: "question", questions: [
+    { kind: "multipleChoice", question: {
+      prompt: "When can two free blocks be coalesced?", options: ["When they are adjacent in memory", "When they have the same size"],
+      answer: 0, explanation: "Adjacent free blocks form one contiguous region.",
+    } },
+  ] } },
   progress: { type: "progress", props: { label: "Sections completed", value: 2, max: 5 } },
   pieChart: { type: "pieChart", props: { title: "Memory use", data: [{ label: "Used", value: 2 }, { label: "Free", value: 3 }] } },
   svg: { type: "svg", props: {
@@ -35,6 +41,7 @@ export function uiSchema() {
       'Expression roots are state, computed and local. Computed definitions run in order.',
       'Use type "use" with props.name to render a named definition. Give persisted interactive components stable, unique IDs.',
       'For progressTracker, use literal properties and unique tracker, group and item IDs. Completion lives in the workspace and can be read with get_lesson_tracker_progress.',
+      'For quiz authoring, grading question checks and autosaves individual answers and saves the completed attempt. Use a stable ID and literal multiple-choice questions. Discover quiz for other modes.',
       'JSON supports declarative operations, fixed UI components and plain educational content. Validation also checks references, events, types and resource limits.',
     ],
   };
@@ -52,6 +59,11 @@ export function componentSchema(type: string) {
   return {
     type, properties: z.toJSONSchema(entry.schema, { io: "input" }),
     ...(entry.stableInstance ? { requiresId: true, literalProperties: true, placement: "Direct lesson tree, outside reusable definitions and repeats." } : {}),
+    ...(type === "quiz" ? { gradingModes: {
+      immediate: { description: "Default. Grade each question independently and autosave progress in the workspace." },
+      question: { description: "Check and autosave each question, then save the completed attempt automatically.", requiresId: true, literalProperties: true, questionKind: "multipleChoice" },
+      submit: { description: "Grade all answers on submission and save the attempt.", requiresId: true, literalProperties: true, questionKind: "multipleChoice" },
+    } } : {}),
     children: !!entry.children, events: entry.events ?? [],
     binding: entry.value ? z.toJSONSchema(entry.value, { io: "input" }) : null,
   };

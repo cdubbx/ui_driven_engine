@@ -1,12 +1,14 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
 import type { Json } from "../engine/expression";
+import { usesQuizAttempts } from "../engine/quiz";
 import type { Registry } from "../engine/registry";
 import { contracts, quizItem, range } from "./contracts";
+import { GradedQuiz } from "./graded-quiz";
 import { Button } from "./ui/button";
 
 type Answer = number | string;
-type QuestionData = { prompt: string; explanation?: string; options?: string[]; check: (value: Answer) => boolean };
+type QuestionData = { prompt: string; explanation?: string; options?: string[]; correct: string; check: (value: Answer) => boolean };
 const answerRecord = z.strictObject({
   signature: z.string(), answer: z.string().max(300).or(z.number().int().min(0).max(11)), correct: z.boolean().nullable(),
 });
@@ -27,11 +29,24 @@ function savedAnswer(raw: Json, signature: string) {
   return parsed.success && parsed.data.signature === signature ? parsed.data : null;
 }
 
+function RadioGroup({ label, options, value, setValue }: z.infer<typeof contracts.radioGroup.schema> & {
+  value: Json; setValue: (value: string) => void;
+}) {
+  const name = useId();
+  return <fieldset className="question">
+    <legend>{label}</legend>
+    {options.map((option) => <label key={option.value} className="option">
+      <input type="radio" name={name} value={option.value} checked={value === option.value}
+        onChange={() => setValue(option.value)} />{option.label}
+    </label>)}
+  </fieldset>;
+}
+
 function Question({ item, saved, store }: {
   item: z.infer<typeof quizItem>; saved: Json; store: (answer: AnswerRecord) => void;
 }) {
   const key = signature(item);
-  const { prompt, explanation, options, check } = questionData(item);
+  const { prompt, explanation, options, correct, check } = questionData(item);
   const id = useId();
   const [record, setRecord] = useState(() => savedAnswer(saved, key));
   const active = record?.signature === key ? record : null;
@@ -56,23 +71,26 @@ function Question({ item, saved, store }: {
         onChange={(event) => update(event.target.value, null)} />}
     </fieldset>
     <Button type="submit">Check answer</Button>
-    <p className="feedback" aria-live="polite">{result == null ? "" :
-      `${result ? "Correct." : "Incorrect."} ${explanation ?? ""}`}</p>
+    <div className="feedback" aria-live="polite">{result != null && <>
+      <p>{result ? "Correct." : "Incorrect."} {explanation}</p>
+      <p>Your answer: {typeof answer === "number" ? options?.[answer] : answer}</p>
+      <p>Correct answer: {correct}</p>
+    </>}</div>
   </form>;
 }
 
 function questionData(item: z.infer<typeof quizItem>): QuestionData {
   if (item.kind === "multipleChoice") {
     const { answer, ...props } = item.question;
-    return { ...props, check: (value) => value === answer };
+    return { ...props, correct: props.options[answer], check: (value) => value === answer };
   }
   if (item.kind === "trueFalse") {
     const { answer, ...props } = item.question;
-    return { ...props, options: ["True", "False"], check: (value) => value === (answer ? 0 : 1) };
+    return { ...props, options: ["True", "False"], correct: answer ? "True" : "False", check: (value) => value === (answer ? 0 : 1) };
   }
   const { answers, ...props } = item.question;
   const normalize = (value: string) => value.trim().toLowerCase();
-  return { ...props, check: (value) => typeof value === "string" && answers.some((answer) => normalize(answer) === normalize(value)) };
+  return { ...props, correct: answers.join(" / "), check: (value) => typeof value === "string" && answers.some((answer) => normalize(answer) === normalize(value)) };
 }
 
 function Quiz({ questions, saved, save }: { questions: z.infer<typeof quizItem>[]; saved: Json; save: (value: Json) => void }) {
@@ -156,6 +174,9 @@ export function registerLearning(registry: Registry) {
         </select>
       </label>,
     })
+    .register("radioGroup", {
+      ...contracts.radioGroup, render: ({ props, value, setValue }) => <RadioGroup {...props} value={value} setValue={setValue} />,
+    })
     .register("checkbox", {
       ...contracts.checkbox, render: ({ props, value, setValue }) => <label className="option">
         <input type="checkbox" checked={value === true} onChange={(event) => setValue(event.currentTarget.checked)} />{props.label}
@@ -183,7 +204,9 @@ export function registerLearning(registry: Registry) {
       ...contracts.textQuestion, render: ({ props, saved, save }) => <Question item={{ kind: "textQuestion", question: props }} saved={saved} store={save} />,
     })
     .register("quiz", {
-      ...contracts.quiz, render: ({ props, saved, save }) => <Quiz questions={props.questions} saved={saved} save={save} />,
+      ...contracts.quiz, render: ({ props, saved, save, gradedQuiz }) => usesQuizAttempts(props.grading)
+        ? <GradedQuiz grading={props.grading} questions={props.questions} saved={saved} save={save} gradedQuiz={gradedQuiz} />
+        : <Quiz questions={props.questions} saved={saved} save={save} />,
     })
     .register("steps", {
       ...contracts.steps, render: ({ props, children, saved, save }) => <Steps labels={props.labels} saved={saved} save={save}>{children}</Steps>,

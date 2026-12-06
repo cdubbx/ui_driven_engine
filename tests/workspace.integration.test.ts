@@ -8,7 +8,7 @@ import { closeDatabase, database } from "../src/server/db/pool";
 import { createFolder, deleteFolder, getFolder, moveFolder, renameFolder } from "../src/server/folders";
 import {
   createLesson, deleteLesson, getLesson, getTrackerProgress, listLessons, listRevisions, moveLesson, openLesson, resetProgress, restoreRevision,
-  saveProgress, setTrackerItem, updateLesson,
+  saveProgress, setTrackerItem, submitQuiz, updateLesson,
 } from "../src/server/lessons";
 import reading from "../src/examples/os_reading_tracker.json";
 import address from "../src/examples/address_translation.json";
@@ -151,6 +151,27 @@ integration("PostgreSQL workspace", () => {
     expect(incomplete).toMatchObject({ completed: false, completedAt: null });
     await resetProgress(a, lesson.id, revised.version);
     expect((await openLesson(a, lesson.id)).trackerProgress).toEqual([]);
+  });
+
+  it("grades valid submissions server-side, deduplicates retries, and protects saved attempts", async () => {
+    const source = JSON.stringify({ version: 1, metadata: { id: "graded_test", title: "Quiz" }, root: {
+      type: "quiz", id: "graded-quiz", props: { grading: "submit", questions: [{
+        kind: "multipleChoice", question: { prompt: "Which number is even?", options: ["1", "2"], answer: 1, explanation: "Two is divisible by two." },
+      }] },
+    } });
+    const lesson = await createLesson(a, { title: "Quiz", description: "", folderId: null, source });
+    const input = { id: lesson.id, expectedVersion: 1, componentId: "graded-quiz", attemptId: randomUUID(), answers: [1] };
+    await expect(submitQuiz(b, input)).rejects.toMatchObject({ status: 404 });
+    await expect(submitQuiz(a, { ...input, answers: [2] })).rejects.toMatchObject({ status: 422 });
+    await expect(submitQuiz(a, { ...input, answers: [] })).rejects.toMatchObject({ status: 422 });
+    const [first, retry] = await Promise.all([submitQuiz(a, input), submitQuiz(a, input)]);
+    expect(first).toEqual(retry);
+    expect(first).toMatchObject({ score: 1, total: 1, results: [{ selected: "2", correct: "2", isCorrect: true }] });
+    const miss = await submitQuiz(a, { ...input, attemptId: randomUUID(), answers: [0] });
+    expect(miss).toMatchObject({ score: 0, total: 1, results: [{ selected: "1", correct: "2", isCorrect: false }] });
+    await resetProgress(a, lesson.id, 1);
+    expect((await openLesson(a, lesson.id)).quizAttempts).toEqual([miss, first]);
+    expect((await getLesson(a, lesson.id)).source).toEqual(lesson.source);
   });
 
   it("reads persisted lessons after restarting the app service process", async () => {

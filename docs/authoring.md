@@ -87,7 +87,7 @@ Fields listed with `?` are optional. Registered literal property schemas, includ
 | `button` | `label`, `variant?` of default, outline or ghost, and optional `on.click`. |
 | `flashcard` | `prompt` and `answer`. |
 | `multipleChoice`, `trueFalse`, `textQuestion` | All take `prompt` and `explanation?`. Multiple choice has `options` and a zero-based numeric `answer`. True/false has a boolean `answer`. Text takes `answers` and compares trimmed, case-insensitive text. |
-| `quiz` | `questions` of `{kind,question}`, using the three question types above as `kind`. |
+| `quiz` | `questions` of `{kind,question}`, using the three question types above as `kind`. The default checks and autosaves each answer. Use `grading: "question"` for multiple-choice feedback with whole-attempt history, or `grading: "submit"` for a single Grade quiz button. |
 | `progress` | `label`, `value`, `max?` (100 by default). |
 | `progressTracker` | A stable node `id` plus literal `props` with `title`, `description?`, `groups`, `config?` and `footer?`. The workspace saves tile completion per account. |
 | `lineChart`, `barChart`, `pieChart` | `title`, `data` (array of `{label,value}`), `unit?`. Pie data is nonnegative with at least one positive value. Each chart exposes tabular data. |
@@ -97,6 +97,33 @@ Fields listed with `?` are optional. Registered literal property schemas, includ
 | `metric` | `label`, `value` (string or number), `unit?`, `tone?`. |
 
 Tones are neutral, info, success, warning and danger. For working examples, see the seven documents in [src/examples](../src/examples/).
+
+## Grade multiple-choice quizzes and save attempts
+
+Use `"question"` to check and autosave answers individually, then record the attempt when the final question is checked. Use `"submit"` to grade the whole attempt with a button. Give the quiz a stable ID for either mode. Put the node in the direct lesson tree, outside definitions and repeats. Supply literal properties and between 1 and 20 multiple-choice questions. Each question uses a zero-based `answer` index and can include an `explanation`.
+
+```json
+{
+  "type": "quiz",
+  "id": "memory-quiz",
+  "props": {
+    "grading": "question",
+    "questions": [
+      {
+        "kind": "multipleChoice",
+        "question": {
+          "prompt": "When can two free blocks be coalesced?",
+          "options": ["When they are adjacent in memory", "When they have the same size"],
+          "answer": 0,
+          "explanation": "Adjacent blocks form one contiguous region."
+        }
+      }
+    ]
+  }
+}
+```
+
+The per-question mode shows feedback as each answer is checked. The whole-quiz Grade quiz button becomes enabled after every question has an answer. Submitted attempts retain the score and feedback from the definition they were graded against. Starting another attempt clears the draft and retains history. Keep the ID through edits to preserve access to earlier results. The default mode also grades and autosaves individual questions, including mixed question types. The JSON playground uses temporary state. MCP exposes the grading modes through `get_component_schema` and a ready-to-use question-mode node through `get_component_examples`.
 
 ## Progress tracker
 

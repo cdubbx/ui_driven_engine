@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
 import type { Json } from "./expression";
+import type { QuizAttempt } from "./quiz";
 import type { TrackerCompletion } from "./progress-tracker";
 
 export interface ComponentContext<P> {
@@ -11,6 +12,7 @@ export interface ComponentContext<P> {
   emit: (event: string) => void;
   saved: Json;
   save: (value: Json) => void;
+  gradedQuiz?: { attempts: QuizAttempt[]; submit: (id: string, answers: number[]) => Promise<QuizAttempt> };
   tracker?: { standalone: boolean; completions: TrackerCompletion[]; setCompleted: (itemId: string, completed: boolean) => Promise<void> };
 }
 

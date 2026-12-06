@@ -307,7 +307,7 @@ function Library({ user, initialLesson, signOut }: { user: User; initialLesson?:
             </div>
           </div>
           <div inert={loadingLesson}>
-            <LessonReader key={`${active.id}-${active.version}`} lesson={active} progress={opened.progress} trackerProgress={opened.trackerProgress} flushRef={flushRef} />
+            <LessonReader key={`${active.id}-${active.version}`} lesson={active} progress={opened.progress} trackerProgress={opened.trackerProgress} quizAttempts={opened.quizAttempts} flushRef={flushRef} />
           </div>
         </> : !loadingLesson && <div className="folder-view stack">
           <h1>{activeFolder?.name ?? "Your lesson library"}</h1>
